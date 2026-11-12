@@ -1,0 +1,19 @@
+# Codi compilat de Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+
+# Registres i dades locals de la Raspberry Pi
+*.log
+timbre.log
+horari_cache.csv
+
+# Permetre la plantilla de Google Sheets
+!PLANTILLA_GOOGLE_SHEETS_ESTRUCTURA.csv
+
+# Fitxers de sistema operatiu
+.DS_Store
+Thumbs.db
+*.tmp
