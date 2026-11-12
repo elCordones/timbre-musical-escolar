@@ -1,23 +1,23 @@
-# 💬 Missatge Model per al Grup de Telegram
+# 💬 Mensaje Modelo para el Grupo de Telegram (Español)
 
-Pots copiar i enganxar directament aquest missatge al grup de Telegram:
+Puedes copiar y pegar directamente este mensaje en el grupo de Telegram:
 
 ---
 
-👋 **Hola a tothom!**
+👋 **¡Hola a toda la comunidad!**
 
-Com que diversos companys i companyes us vau interessar per replicar el **Timbre Musical Escolar automatitzat amb Raspberry Pi i Google Sheets**, he ordenat i documentat tot el projecte en un **repositori obert (Open Source)** llest per a qualsevol centre educatiu:
+Como varios compañeros y compañeras mostrasteis interés en replicar el **Timbre Musical Escolar automatizado con Raspberry Pi y Google Sheets**, he ordenado y publicado todo el proyecto en un **repositorio abierto (Open Source)** en GitHub listo para cualquier centro educativo:
 
-📦 **Què hi trobareu al paquet?**
-1. 📘 **Guia Tècnica d'Instal·lació pas a pas (v2.3):** Des de la targeta MicroSD, el so analògic per megafonia, la carpeta compartida Samba, fins al servei autònom que arrenca sol si marxa la llum.
-2. 🎵 **Manual d'ús per al Claustre:** Una plantilla senzilla en 2 passos perquè els mestres sàpiguen com arrossegar la música i triar-la al desplegable.
-3. 🐍 **Codi controlador en Python (`scheduler.py`):** Amb memòria cau offline (si cau la connexió o el Wi-Fi del centre, el timbre no falla i continua sonant).
-4. ⚡ **Google Apps Script (`pont_segur_sheets.gs`):** El pont que actualitza sol el desplegable de cançons de Google Sheets quan algú enganxa un MP3 nou a la carpeta.
-5. 📊 **Estructura i plantilla del full d'horaris** per tenir-ho muntat en 5 minuts.
+📦 **¿Qué encontraréis en el kit?**
+1. 📘 **Guía Técnica de Instalación paso a paso (v2.3):** Desde la tarjeta MicroSD, la conexión de audio a la megafonía del colegio, la carpeta compartida en red (Samba), hasta el servicio autónomo que arranca solo si se va la luz (`systemd`).
+2. 🎵 **Manual de uso para el Claustro:** Una plantilla sencilla en 2 pasos para que el profesorado sepa cómo arrastrar canciones y seleccionarlas desde menús desplegables.
+3. 🐍 **Código controlador en Python (`scheduler.py`):** Con memoria caché *offline* (si se cae internet o la Wi-Fi del centro, el timbre no falla y sigue sonando con el último horario programado).
+4. ⚡ **Google Apps Script (`pont_segur_sheets.gs`):** El puente que actualiza automáticamente el menú desplegable de canciones de Google Sheets en cuanto alguien añade un MP3 nuevo a la carpeta.
+5. 📊 **Estructura y plantilla de la hoja de horarios** lista para copiar y ponerla en marcha en 5 minutos.
 
-Tot el codi i les guies s'han alliberat sota llicències lliures (AGPLv3 per al codi i CC BY-SA 4.0 per a la documentació) per a la comunitat educativa.
+Todo el código y los manuales se han liberado bajo licencias libres (AGPLv3 para el código y CC BY-SA 4.0 para la documentación) para la comunidad educativa.
 
-🔗 **Podeu accedir a tot el repositori i descarregar el material aquí:**
+🔗 **Podéis acceder al repositorio y descargarlo todo aquí:**
 👉 **https://github.com/elCordones/timbre-musical-escolar**
 
-Si algú s'anima a muntar-lo i li sorgeix qualsevol dubte tècnic amb la Raspberry Pi o els permisos de Google Sheets, pregunteu per aquí i us dono un cop de mà encantat! 🚀🔔🎶
+Si alguien se anima a montarlo en su centro y le surge cualquier duda técnica con la Raspberry Pi o la configuración de Google Sheets, ¡preguntad por aquí y os echo una mano encantado! 🚀🔔🎶
