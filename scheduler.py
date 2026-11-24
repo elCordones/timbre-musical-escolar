@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 =============================================================================
-TIMBRE MUSICAL ESCOLAR - CONTROLADOR PRINCIPAL (scheduler_plantilla.py v2.3)
+TIMBRE MUSICAL ESCOLAR - CONTROLADOR PRINCIPAL (scheduler_plantilla.py v2.4)
 =============================================================================
 Autor: David Cordones (2026)
 Llicència de codi: AGPL v3 (Projecte de codi lliure educatiu)
@@ -11,6 +11,9 @@ Característiques principals:
 - Sincronització periòdica d'horaris des de Google Sheets (publicat en CSV).
 - Sincronització automàtica del desplegable de cançons cap al full de càlcul
   mitjançant Google Apps Script (Webhook segur amb Token).
+- Auto-conversió contínua de formats: si es pugen fitxers .m4a, .aac, .wma,
+  .flac, etc., es converteixen automàticament a MP3 d'alta qualitat (LAME VBR).
+- Reproductor de rescat (ffplay) en cas de trobar qualsevol format aliè a pygame.
 - Memòria cau local 'offline' (horari_cache.csv): si cau Internet o la Wi-Fi,
   el timbre escolar continua sonant amb l'últim horari conegut.
 - Forçat automàtic del volum analògic ALSA (jack 3.5mm) al 100%.
@@ -59,7 +62,8 @@ CARPETA_MUSICA = "/home/pi/timbre_musical"
 FITXER_CACHE = os.path.join(CARPETA_MUSICA, "horari_cache.csv")
 FITXER_LOG = os.path.join(CARPETA_MUSICA, "timbre.log")
 INTERVAL_ACTUALITZACIO = 60  # Segons entre consultes a Google Sheets
-EXTENSIONS_AUDIO = (".mp3", ".wav", ".ogg", ".m4a")
+EXTENSIONS_AUDIO = (".mp3", ".wav", ".ogg")
+FORMATS_AUTO_CONVERSIO = (".m4a", ".aac", ".wma", ".flac", ".aiff", ".m4p")
 # =============================================================================
 
 # Redirecció de sortida a terminal i fitxer local timbre.log
@@ -96,10 +100,12 @@ def log_event(msg):
     ara = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"[{ara}] {msg}")
 
-# Assegurar volum màxim al connector analògic Jack 3.5mm de la Raspberry Pi
+# Assegurar volum màxim al connector analògic Jack 3.5mm de la Raspberry Pi (totes les targetes i controls)
 try:
-    subprocess.run(['amixer', '-c', '0', 'sset', 'PCM', '100%'], capture_output=True)
-    subprocess.run(['amixer', '-c', '0', 'sset', 'PCM', 'unmute'], capture_output=True)
+    for card in ['0', '1']:
+        for control in ['Headphone', 'PCM', 'Master']:
+            subprocess.run(['amixer', '-c', card, 'sset', control, '100%'], capture_output=True)
+            subprocess.run(['amixer', '-c', card, 'sset', control, 'unmute'], capture_output=True)
 except Exception as e_vol:
     log_event(f"Avís configurant volum ALSA: {e_vol}")
 
@@ -109,8 +115,52 @@ try:
 except Exception as e:
     log_event(f"Error inicialitzant àudio (pygame.mixer): {e}")
 
+# Comprovació d'eines multimèdia auxiliars
+import shutil
+if shutil.which("ffmpeg"):
+    log_event("Suport d'eines multimèdia detectat: ffmpeg i ffplay disponibles.")
+else:
+    log_event("Avís: ffmpeg no detectat. Es recomana instal·lar-lo amb: sudo apt install ffmpeg")
+
+def auto_convertir_formats():
+    """
+    Escaneja la carpeta de música de forma contínua en cada cicle.
+    Si algun docent puja fitxers en formats no natius (.m4a, .aac, .wma, .flac...),
+    els converteix automàticament a MP3 d'alta qualitat (LAME VBR q:2)
+    i retira el fitxer original per mantenir la biblioteca neta i evitar errors.
+    """
+    if not shutil.which("ffmpeg") or not os.path.isdir(CARPETA_MUSICA):
+        return
+    try:
+        for arrel, _, fitxers in os.walk(CARPETA_MUSICA):
+            for f in fitxers:
+                if not f.startswith(".") and f.lower().endswith(FORMATS_AUTO_CONVERSIO):
+                    ruta_orig = os.path.join(arrel, f)
+                    base = os.path.splitext(ruta_orig)[0]
+                    ruta_mp3 = f"{base}.mp3"
+                    if not os.path.exists(ruta_mp3):
+                        log_event(f"Format no nadiu detectat: '{f}'. Convertint automàticament a MP3...")
+                        res_conv = subprocess.run([
+                            "ffmpeg", "-y", "-i", ruta_orig,
+                            "-codec:a", "libmp3lame", "-qscale:a", "2",
+                            ruta_mp3
+                        ], capture_output=True)
+                        if res_conv.returncode == 0:
+                            log_event(f"Conversió automàtica completada amb èxit: {os.path.basename(ruta_mp3)}")
+                            try: os.remove(ruta_orig)
+                            except Exception as e_rm: log_event(f"Avís retirant original: {e_rm}")
+                        else:
+                            log_event(f"Error convertint {f}: {res_conv.stderr.decode('utf-8', errors='ignore')[:100]}")
+                    else:
+                        # Si el MP3 ja existeix, retirem l'original per no duplicar al desplegable
+                        try: os.remove(ruta_orig)
+                        except: pass
+    except Exception as e_conv:
+        log_event(f"Avís en procés de conversió automàtica: {e_conv}")
+
 def llistar_cancons_locals():
     """Retorna la llista ordenada de tots els fitxers d'àudio vàlids de la carpeta."""
+    auto_convertir_formats()
     cancons = set()
     if os.path.isdir(CARPETA_MUSICA):
         for arrel, _, fitxers in os.walk(CARPETA_MUSICA):
@@ -175,20 +225,39 @@ def es_dia_actiu(valor):
     return v in ("TRUE", "1", "SI", "SÍ", "X", "YES", "T", "VERDADERO")
 
 def cerca_flexible_fitxer(nom_sollicitat):
-    """Cerca un fitxer a la carpeta tolerant majúscules, minúscules i accents NFC/NFD."""
-    if not os.path.isdir(CARPETA_MUSICA):
+    """Cerca un fitxer a la carpeta tolerant majúscules, minúscules, accents i formats equivalents."""
+    if not os.path.isdir(CARPETA_MUSICA) or not nom_sollicitat:
         return None
 
-    nom_norm = unicodedata.normalize("NFC", str(nom_sollicitat).strip().lower())
+    nom_net = unicodedata.normalize("NFC", str(nom_sollicitat).strip())
+    nom_net_lower = nom_net.lower()
+    base, ext = os.path.splitext(nom_net_lower)
 
-    for arrel, _, fitxers in os.walk(CARPETA_MUSICA):
-        for f in fitxers:
-            f_norm = unicodedata.normalize("NFC", f.strip().lower())
-            if f_norm == nom_norm:
-                return os.path.join(arrel, f)
-            # Cerca sense extensió si no s'ha indicat
-            if os.path.splitext(f_norm)[0] == nom_norm:
-                return os.path.join(arrel, f)
+    # Ordre de preferència: si es demanava un format propietari, busquem primer la versió MP3/WAV/OGG
+    candidats = []
+    if ext:
+        if ext.lower() in [".m4a", ".aac", ".wma", ".flac"]:
+            candidats.append(f"{base}.mp3")
+            candidats.append(f"{base}.wav")
+            candidats.append(f"{base}.ogg")
+        candidats.append(nom_net_lower)
+        candidats.append(base)
+    else:
+        for extensio in [".mp3", ".wav", ".ogg", ".m4a"]:
+            candidats.append(f"{nom_net_lower}{extensio}")
+        candidats.append(nom_net_lower)
+
+    for c in candidats:
+        ruta = os.path.join(CARPETA_MUSICA, c)
+        if os.path.isfile(ruta):
+            return ruta
+
+    for c in candidats:
+        for arrel, _, fitxers in os.walk(CARPETA_MUSICA):
+            for f in fitxers:
+                f_norm = unicodedata.normalize("NFC", f.strip().lower())
+                if f_norm == c:
+                    return os.path.join(arrel, f)
     return None
 
 def processar_dataframe(df):
@@ -234,28 +303,47 @@ def obtenir_horari():
     return None
 
 def _reproduir_fil(ruta, durada, fade):
-    """Execució asíncrona de la reproducció per no aturar el bucle del rellotge."""
+    """Execució asíncrona de la reproducció amb suport resilient de rescat ffplay."""
     try:
-        if pygame.mixer.music.get_busy():
-            pygame.mixer.music.stop()
-
-        pygame.mixer.music.load(ruta)
-        fade_ms = int(max(0, float(fade)) * 1000)
         durada_seg = max(1, int(float(durada)))
+        fade_seg = max(0.0, float(fade))
+        fade_ms = int(fade_seg * 1000)
 
-        if fade_ms > 0:
-            pygame.mixer.music.play(fade_ms=fade_ms)
-        else:
-            pygame.mixer.music.play()
+        # Si el fitxer no és natiu o pygame falla, utilitzem ffplay
+        use_ffplay = ruta.lower().endswith((".m4a", ".aac", ".wma", ".flac"))
 
-        time.sleep(durada_seg)
+        if not use_ffplay:
+            try:
+                if pygame.mixer.music.get_busy():
+                    pygame.mixer.music.stop()
 
-        if fade_ms > 0:
-            pygame.mixer.music.fadeout(fade_ms)
-            time.sleep(float(fade))
+                pygame.mixer.music.load(ruta)
+                if fade_ms > 0:
+                    pygame.mixer.music.play(fade_ms=fade_ms)
+                else:
+                    pygame.mixer.music.play()
 
-        pygame.mixer.music.stop()
-        log_event(f"⏹️ Reproducció finalitzada: {os.path.basename(ruta)}")
+                log_event(f"▶️ Reproduint (pygame): {os.path.basename(ruta)} ({durada_seg}s)")
+                time.sleep(durada_seg)
+
+                if fade_ms > 0:
+                    pygame.mixer.music.fadeout(fade_ms)
+                    time.sleep(fade_seg)
+
+                pygame.mixer.music.stop()
+                log_event(f"⏹️ Reproducció finalitzada: {os.path.basename(ruta)}")
+                return
+            except Exception as e_pyg:
+                log_event(f"Avís pygame ({e_pyg}), activant reproductor de rescat ffplay...")
+                use_ffplay = True
+
+        if use_ffplay:
+            cmd = ["ffplay", "-nodisp", "-autoexit", "-loglevel", "warning", "-t", str(durada_seg), ruta]
+            log_event(f"▶️ Reproduint (ffplay rescat): {os.path.basename(ruta)} ({durada_seg}s)")
+            proc = subprocess.Popen(cmd)
+            proc.wait()
+            log_event(f"⏹️ Reproducció finalitzada (ffplay): {os.path.basename(ruta)}")
+
     except Exception as e:
         log_event(f"Error reproduint àudio: {e}")
 
@@ -265,7 +353,7 @@ def reproduir(nom, durada, fade):
         log_event(f"Fitxer no trobat: '{nom}' a {CARPETA_MUSICA}")
         return
 
-    log_event(f"▶️ Reproduint: {os.path.basename(ruta)} (Durada: {durada}s, Fade: {fade}s)")
+    log_event(f"DISPARADOR ACTIVAT -> {os.path.basename(ruta)} (Durada: {durada}s, Fade: {fade}s)")
     fil = threading.Thread(target=_reproduir_fil, args=(ruta, durada, fade), daemon=True)
     fil.start()
 
@@ -275,7 +363,7 @@ def get_dia_columna():
 
 def main():
     log_event("=========================================")
-    log_event("🔔 TIMBRE MUSICAL ESCOLAR INICIAT (v2.3)")
+    log_event("🔔 TIMBRE MUSICAL ESCOLAR INICIAT (v2.4)")
     log_event(f"📁 Carpeta de música: {CARPETA_MUSICA}")
     log_event("=========================================")
 
@@ -300,7 +388,7 @@ def main():
                 df = nou_df
             last_update = time.time()
 
-        # Detecció de fitxers nous a la carpeta cada 60 segons
+        # Detecció de fitxers nous a la carpeta cada 60 segons (amb auto-conversió transparent)
         if time.time() - last_music_check > 60:
             cancons_actuals = llistar_cancons_locals()
             if cancons_actuals != cancons_conegudes:
@@ -314,14 +402,18 @@ def main():
             col_dia = get_dia_columna()
             try:
                 if col_dia in df.columns and "Hora" in df.columns:
-                    match = df[(df["Hora"] == ara) & (df[col_dia].apply(es_dia_actiu))]
+                    ara_minut = ara[:5]
+                    match = df[
+                        ((df["Hora"] == ara) | (df["Hora"].str.slice(0, 5) == ara_minut)) &
+                        (df[col_dia].apply(es_dia_actiu))
+                    ]
                     if not match.empty:
                         fila = match.iloc[0]
                         nom_audio = str(fila.get("AUDIO", "")).strip()
                         durada = fila.get("Durada (s)", 60)
                         fade = fila.get("Fade (s)", 3)
 
-                        clau = f"{avui}_{ara}_{nom_audio}"
+                        clau = f"{avui}_{ara_minut}_{nom_audio}"
                         if clau != last_play:
                             reproduir(nom_audio, durada, fade)
                             last_play = clau

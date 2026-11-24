@@ -1,5 +1,5 @@
-# 🔔 GUIA TÈCNICA: Timbre Musical Escolar amb Raspberry Pi (v2.3)
-**Sistema d'Àudio i Megafonia Escolar Automatitzat i Col·laboratiu al Núvol**  
+# 🔔 GUIA TÈCNICA: Timbre Musical Escolar amb Raspberry Pi (v2.4)
+**Sistema d'Àudio i Megafonia Escolar Automatitzat i Col·laboratiu al Núvol (amb Auto-conversió MP3/FFmpeg)**  
 **Autor:** David Cordones (2026)  
 **Llicència de codi:** AGPL v3 · **Documentació:** Creative Commons CC BY-SA 4.0  
 
@@ -86,10 +86,10 @@ Connecteu la MicroSD, el cable de xarxa i l'alimentació a la Raspberry Pi.
    ssh pi@timbre.local
    # (O bé utilitzant la IP de la Raspberry Pi: ssh pi@192.168.1.X)
    ```
-2. Actualitzeu el sistema i instal·leu els paquets necessaris:
+2. Actualitzeu el sistema i instal·leu els paquets necessaris (incloent `ffmpeg` per a conversió automàtica de formats):
    ```bash
    sudo apt update && sudo apt upgrade -y
-   sudo apt install -y python3-pandas python3-requests python3-pygame samba samba-common-bin alsa-utils
+   sudo apt install -y python3-pandas python3-requests python3-pygame samba samba-common-bin alsa-utils ffmpeg
    ```
 3. Assegureu-vos que la sortida d'àudio per defecte és el connector analògic (Jack 3.5mm):
    ```bash
@@ -98,7 +98,7 @@ Connecteu la MicroSD, el cable de xarxa i l'alimentació a la Raspberry Pi.
    * Aneu a: `System Options` > `Audio` > Seleccioneu `Headphones` / `bcm2835 Headphones`.
    * Sortiu i executeu per posar el volum analògic al màxim (100%):
      ```bash
-     amixer -c 0 sset PCM 100% unmute
+     amixer -c 0 sset Headphones 100% unmute || amixer -c 0 sset PCM 100% unmute
      ```
 
 ---

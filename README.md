@@ -1,4 +1,4 @@
-# 🔔 Timbre Musical Escolar (Open Source v2.3)
+# 🔔 Timbre Musical Escolar (Open Source v2.4)
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Documentation: CC BY-SA 4.0](https://img.shields.io/badge/Docs-CC_BY--SA_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -54,7 +54,8 @@ Els sistemes comercials de megafonia solen requerir llicències costoses, ordina
 ## ✨ Funcionalitats Clau
 
 * **Col·laboratiu al Núvol:** Qualsevol mestre o docent responsable pot canviar les músiques i els horaris des d'un simple full de **Google Sheets**, sense necessitat d'entrar a cap servidor ni configurar res tècnic.
-* **Desplegables Automàtics:** En arrossegar un arxiu `.mp3` a la carpeta compartida en xarxa, un webhook de **Google Apps Script** actualitza automàticament el desplegable de cançons del full de càlcul.
+* **Auto-conversió de formats (v2.4):** Admet cançons en qualsevol format (`.m4a`, `.aac`, `.wma`, `.flac`, `.aiff`, etc.). El sistema les converteix automàticament a MP3 d'alta qualitat en segon pla mitjançant `ffmpeg` i compta amb reproductor de rescat (`ffplay`) davant formats no estàndard.
+* **Desplegables Automàtics:** En arrossegar un arxiu d'àudio a la carpeta compartida en xarxa, un webhook de **Google Apps Script** actualitza automàticament el desplegable de cançons del full de càlcul.
 * **Blindat davant de fallades (Offline Cache):** Si cau la connexió a Internet o el Wi-Fi del centre, el timbre continua sonant segons l'últim horari conegut gràcies a la memòria cau local (`horari_cache.csv`).
 * **Volum màxim garantit:** Forçat automàtic del volum analògic ALSA (jack 3.5mm) al 100% per garantir que la megafonia soni amb claredat.
 * **Autònom i resilient:** Arrencada automàtica en segon pla com a servei del sistema (`systemd`) davant de qualsevol tall elèctric.
@@ -65,9 +66,9 @@ Els sistemes comercials de megafonia solen requerir llicències costoses, ordina
 
 | Fitxer / Carpeta | Descripció |
 | :--- | :--- |
-| 📘 [**`docs/GUIA_TECNICA_INSTALACIO_v2.3.md`**](docs/GUIA_TECNICA_INSTALACIO_v2.3.md) | **La guia mestra pas a pas** per preparar la Raspberry Pi, el servei Samba, el so, el full de càlcul i el servei `systemd`. |
+| 📘 [**`docs/GUIA_TECNICA_INSTALACIO_v2.3.md`**](docs/GUIA_TECNICA_INSTALACIO_v2.3.md) | **La guia mestra pas a pas (v2.4)** per preparar la Raspberry Pi, el servei Samba, el so, el full de càlcul i el servei `systemd`. |
 | 🎵 [**`docs/MANUAL_D_US_PER_AL_CLAUSTRE.md`**](docs/MANUAL_D_US_PER_AL_CLAUSTRE.md) | **Manual d'usuari docent llest per imprimir o compartir** amb els mestres de l'escola perquè sàpiguen com arrossegar música i programar l'horari. |
-| 🐍 [**`scheduler.py`**](scheduler.py) | **Codi controlador en Python (v2.3)** llest per copiar a la Raspberry Pi, amb comentaris clars de configuració. |
+| 🐍 [**`scheduler.py`**](scheduler.py) | **Codi controlador en Python (v2.4)** llest per copiar a la Raspberry Pi, amb comentaris clars de configuració i conversió automàtica. |
 | ⚡ [**`pont_segur_sheets.gs`**](pont_segur_sheets.gs) | **Script de Google Apps Script** per sincronitzar automàticament la llista de fitxers d'àudio amb el menú desplegable del full de càlcul. |
 | 📊 [**`PLANTILLA_GOOGLE_SHEETS_ESTRUCTURA.csv`**](PLANTILLA_GOOGLE_SHEETS_ESTRUCTURA.csv) | Estructura model en CSV per crear o importar la taula d'horaris a Google Sheets en pocs segons. |
 | ⚖️ [**`LICENSE`**](LICENSE) | Llicència lliure GNU AGPL v3. |
