@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Timbre Musical Escolar">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e40af"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="bell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#bg)"/>
+  <path d="M48 18c-12 0-21 9.5-21 22v12l-6 9c-1 1.5 0 3.5 1.8 3.5h50.4c1.8 0 2.8-2 1.8-3.5l-6-9V40c0-12.5-9-22-21-22z" fill="url(#bell)"/>
+  <circle cx="48" cy="70" r="6.5" fill="#fef08a"/>
+  <path d="M68 23v14.5a5 5 0 1 1-3-4.6V25.5l12-3.5v12.5a5 5 0 1 1-3-4.6V26l-6 1.8z" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
